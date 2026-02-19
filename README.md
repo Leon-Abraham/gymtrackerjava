@@ -1,58 +1,33 @@
 # GymTracker
 
-A Flask app to track gym attendance: login, dashboard, workout logging, and monthly progress. Uses SQLite (or Heroku Postgres), bcrypt for passwords, and a gym-themed UI.
+A static web app to track gym attendance: sign up, log workouts, view progress with a calendar, and manage payment info. Deploys to Netlify.
 
-## Routes
+## Features
 
-| Route | Description |
-|-------|-------------|
-| `/login` | Login with username and password (e.g. `user1` / `password123`) |
-| `/dashboard` | Dashboard with total and monthly workout counts and motivational message |
-| `/log_workout` | Log a gym visit (date and optional time), stored in `workouts` table |
-| `/progress` | Number of gym visits this month and list of dates |
+- Sign up / Log in
+- Dashboard with workout stats and payment info
+- Log workouts (date/time)
+- Progress page: calendar, streak, monthly goal, comparison
+- Update payment dates
+- Dark/light mode toggle
 
-## Demo login
+## Demo
 
-- **Username:** `user1`  
-- **Password:** `password123`  
+- **Username:** `user1`
+- **Password:** `password123`
 
-This user is created automatically on first run (SQLite or Postgres).
+## Local
+
+Open `public/index.html` in a browser, or run:
+
+```bash
+cd public && npx serve .
+```
+
+## Deploy to Netlify
+
+See **[DEPLOY-NETLIFY.md](DEPLOY-NETLIFY.md)**.
 
 ## Tech
 
-- **Database:** SQLite by default; Heroku Postgres when `DATABASE_URL` is set.
-- **Tables:** `users` (id, username, password, email), `workouts` (id, user_id, date).
-- **Passwords:** Hashed with bcrypt before storage; login verifies with bcrypt.
-
-## Local setup
-
-1. **Create and activate a virtual environment (recommended):**
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate   # Windows
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Run the app:**
-   ```bash
-   python app.py
-   ```
-
-4. Open http://127.0.0.1:5000 and log in with `user1` / `password123`.
-
-## Deployment (Heroku)
-
-See **[DEPLOY.md](DEPLOY.md)** for:
-
-- Procfile and `gunicorn`
-- Adding Heroku Postgres and using `DATABASE_URL`
-- Setting `SECRET_KEY` and deploying with Git
-
-## Security notes
-
-- Set a strong `SECRET_KEY` in production (and on Heroku via `heroku config:set SECRET_KEY=...`).
-- The demo user is for development; restrict or remove in production as needed.
+HTML, CSS, JavaScript. Data stored in `localStorage` and `sessionStorage` (per browser).

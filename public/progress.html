@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress – GymTracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="app-wrap">
+    <nav class="nav">
+      <a href="dashboard.html" class="brand">GymTracker</a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Menu">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="log-workout.html">Log workout</a>
+        <a href="progress.html">Progress</a>
+        <a href="update-payment.html">Payment</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"></button>
+        <a href="logout.html">Logout <span class="user" id="nav-username"></span></a>
+      </div>
+    </nav>
+    <main class="container page-content">
+      <div class="card">
+        <h1>Progress</h1>
+        <p>Track your workout consistency and hit your goals.</p>
+
+        <div class="progress-grid">
+          <div class="stat-card">
+            <div class="value" id="total">0</div>
+            <div class="label">Total workouts</div>
+          </div>
+          <div class="stat-card green">
+            <div class="value" id="this-month-num">0</div>
+            <div class="label">This month</div>
+          </div>
+          <div class="stat-card">
+            <div class="value" id="this-week">0</div>
+            <div class="label">This week</div>
+          </div>
+          <div class="stat-card" id="last-month-card">
+            <div class="value" id="last-month">0</div>
+            <div class="label">Last month</div>
+          </div>
+        </div>
+
+        <div id="streak-area" class="streak-badge" style="display:none">
+          <span>🔥</span>
+          <span id="streak-text">0 week streak</span>
+        </div>
+
+        <div class="progress-section">
+          <h3>Monthly goal (<span id="month-label"></span>)</h3>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="goal-text">0 / 8 workouts</span>
+              <span id="goal-percent">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-bar-fill" id="goal-fill" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="goal-form">
+            <label for="goal-input">Set goal:</label>
+            <input type="number" id="goal-input" min="1" max="31" value="8">
+            <span>workouts/month</span>
+            <button type="button" class="btn btn-outline" id="set-goal-btn">Update</button>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <h3>Calendar – <span id="calendar-month"></span></h3>
+          <div class="calendar">
+            <div class="calendar-header">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="calendar-body" id="calendar-body"></div>
+          </div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem">✓ = workout logged that day</p>
+        </div>
+
+        <div class="progress-section">
+          <h3>Workout dates (<span id="month-dates"></span>)</h3>
+          <div id="dates-area">
+            <ul class="progress-dates" id="dates-list"></ul>
+          </div>
+          <div id="empty-area" style="display:none">
+            <p>No workouts logged for this month yet. <a href="log-workout.html" class="btn btn-secondary">Log one now</a>.</p>
+          </div>
+        </div>
+
+        <div id="comparison-msg" style="margin-top:1rem;padding:0.75rem;background:var(--accent-soft);border-radius:var(--radius-sm);font-size:0.9rem;display:none"></div>
+      </div>
+    </main>
+  </div>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var user = GymData.getCurrentUser();
+      if (!user) { window.location.replace('login.html'); return; }
+      document.getElementById('nav-username').textContent = '(' + user.username + ')';
+
+      var workouts = GymData.getWorkoutsByUser(user.id);
+      var now = new Date();
+      var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+      function parseDateStr(s) {
+        var d = (s || '').slice(0, 10);
+        if (!d) return null;
+        var y = parseInt(d.slice(0,4),10), m = parseInt(d.slice(5,7),10)-1, day = parseInt(d.slice(8,10),10);
+        return new Date(y, m, day);
+      }
+
+      function getWeekStart(d) {
+        var x = new Date(d);
+        var day = x.getDay();
+        var diff = x.getDate() - day + (day === 0 ? -6 : 1);
+        x.setDate(diff);
+        x.setHours(0,0,0,0);
+        return x;
+      }
+
+      function workoutsInRange(workouts, startDate, endDate) {
+        var count = 0;
+        var seen = {};
+        workouts.forEach(function (w) {
+          var d = parseDateStr(w.date);
+          if (!d) return;
+          if (d >= startDate && d <= endDate) {
+            var k = d.toISOString().slice(0,10);
+            if (!seen[k]) { seen[k] = true; count++; }
+          }
+        });
+        return count;
+      }
+
+      function getWeekStreak(workouts) {
+        var weekHasWorkout = {};
+        workouts.forEach(function (w) {
+          var d = parseDateStr(w.date);
+          if (!d) return;
+          var ws = getWeekStart(d);
+          weekHasWorkout[ws.getTime()] = true;
+        });
+        var streak = 0;
+        var check = new Date(getWeekStart(now));
+        while (weekHasWorkout[check.getTime()]) {
+          streak++;
+          check.setDate(check.getDate() - 7);
+        }
+        return streak;
+      }
+
+      var thisMonth = workouts.filter(function (w) {
+        var d = parseDateStr(w.date);
+        return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      });
+      var thisWeekStart = getWeekStart(now);
+      var thisWeekEnd = new Date(thisWeekStart);
+      thisWeekEnd.setDate(thisWeekEnd.getDate() + 6);
+      var thisWeekCount = workoutsInRange(workouts, thisWeekStart, thisWeekEnd);
+      var lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      var lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+      var lastMonthCount = workoutsInRange(workouts, lastMonthStart, lastMonthEnd);
+
+      var dates = [];
+      thisMonth.forEach(function (w) { dates.push(w.date.slice(0, 10)); });
+      dates = dates.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+
+      var goal = GymData.getMonthlyGoal(user.id);
+      var goalPct = goal > 0 ? Math.min(100, Math.round((dates.length / goal) * 100)) : 0;
+
+      document.getElementById('total').textContent = workouts.length;
+      document.getElementById('this-month-num').textContent = dates.length;
+      document.getElementById('this-week').textContent = thisWeekCount;
+      document.getElementById('last-month').textContent = lastMonthCount;
+      document.getElementById('month-label').textContent = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+      document.getElementById('month-dates').textContent = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+      document.getElementById('goal-text').textContent = dates.length + ' / ' + goal + ' workouts';
+      document.getElementById('goal-percent').textContent = goalPct + '%';
+      document.getElementById('goal-fill').style.width = goalPct + '%';
+      document.getElementById('goal-input').value = goal;
+
+      var streak = getWeekStreak(workouts);
+      if (streak > 0) {
+        document.getElementById('streak-area').style.display = 'inline-flex';
+        document.getElementById('streak-text').textContent = streak + ' week streak!';
+      }
+
+      var cmp = document.getElementById('comparison-msg');
+      if (lastMonthCount > 0) {
+        cmp.style.display = 'block';
+        if (dates.length > lastMonthCount) cmp.textContent = 'You\'re doing better than last month!';
+        else if (dates.length < lastMonthCount) cmp.textContent = 'Keep it up! You did ' + lastMonthCount + ' last month.';
+        else cmp.textContent = 'Same pace as last month. Push for more!';
+      }
+
+      document.getElementById('calendar-month').textContent = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+      var calendarBody = document.getElementById('calendar-body');
+      var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      var firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      var startOffset = (firstDay.getDay() + 6) % 7;
+      var workoutDays = {};
+      dates.forEach(function (d) { workoutDays[d] = true; });
+      var todayStr = now.toISOString().slice(0, 10);
+      for (var i = 0; i < startOffset; i++) {
+        var empty = document.createElement('div');
+        empty.className = 'calendar-day empty';
+        calendarBody.appendChild(empty);
+      }
+      for (var d = 1; d <= daysInMonth; d++) {
+        var cell = document.createElement('div');
+        cell.className = 'calendar-day';
+        var ds = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        if (workoutDays[ds]) cell.classList.add('has-workout');
+        if (ds === todayStr) cell.classList.add('today');
+        cell.textContent = d;
+        cell.title = ds + (workoutDays[ds] ? ' – Workout logged' : '');
+        calendarBody.appendChild(cell);
+      }
+
+      if (dates.length === 0) {
+        document.getElementById('dates-area').style.display = 'none';
+        document.getElementById('empty-area').style.display = 'block';
+      } else {
+        var ul = document.getElementById('dates-list');
+        dates.forEach(function (d) {
+          var li = document.createElement('li');
+          li.textContent = d;
+          ul.appendChild(li);
+        });
+      }
+
+      document.getElementById('set-goal-btn').addEventListener('click', function () {
+        var v = parseInt(document.getElementById('goal-input').value, 10);
+        if (v >= 1 && v <= 31) {
+          GymData.setMonthlyGoal(user.id, v);
+          goal = v;
+          goalPct = Math.min(100, Math.round((dates.length / goal) * 100));
+          document.getElementById('goal-text').textContent = dates.length + ' / ' + goal + ' workouts';
+          document.getElementById('goal-percent').textContent = goalPct + '%';
+          document.getElementById('goal-fill').style.width = goalPct + '%';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

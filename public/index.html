@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymTracker</title>
+  <script src="js/data.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      GymData.seedDemoUser().then(function () {
+        if (GymData.getCurrentUser()) window.location.replace('dashboard.html');
+        else window.location.replace('login.html');
+      });
+    })();
+  </script>
+  <p>Redirecting…</p>
+</body>
+</html>

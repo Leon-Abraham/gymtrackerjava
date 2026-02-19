@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – GymTracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="app-wrap">
+    <section class="hero">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"></button>
+      <div class="hero-content">
+        <h1>GymTracker</h1>
+        <p class="tagline">Track your workouts, hit your goals, stay consistent.</p>
+      </div>
+    </section>
+    <main class="container page-content">
+      <div id="flash"></div>
+      <div class="auth-page">
+        <div class="auth-main">
+          <div class="auth-card">
+            <h1 class="app-name">Welcome back</h1>
+            <p class="app-tagline">Log in to track your gym attendance</p>
+            <form id="login-form">
+              <label for="username">Username</label>
+              <input type="text" id="username" name="username" required autofocus placeholder="Your username">
+              <label for="password">Password</label>
+              <input type="password" id="password" name="password" required placeholder="Your password">
+              <button type="submit" class="btn btn-primary">Log in</button>
+            </form>
+            <div class="signup-link">
+              <p>Don't have an account? <a href="signup.html">Sign up here</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      if (GymData.getCurrentUser()) { window.location.replace('dashboard.html'); return; }
+      var params = new URLSearchParams(window.location.search);
+      var f = document.getElementById('flash');
+      if (params.get('flash') === 'loggedout') {
+        f.className = 'flash info';
+        f.textContent = 'You have been logged out.';
+      } else if (params.get('registered') === '1') {
+        f.className = 'flash success';
+        f.textContent = 'Account created! Please log in.';
+        var uname = params.get('username');
+        if (uname) document.getElementById('username').value = uname;
+      }
+      function flash(msg, type) {
+        var el = document.getElementById('flash');
+        el.className = 'flash ' + (type || 'info');
+        el.textContent = msg;
+      }
+      document.getElementById('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = document.getElementById('username').value.trim();
+        var p = document.getElementById('password').value;
+        if (!u || !p) { flash('Please enter both username and password.', 'error'); return; }
+        GymData.login(u, p).then(function (user) {
+          if (user) { window.location.replace('dashboard.html?flash=welcome'); }
+          else flash('Invalid username or password.', 'error');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
